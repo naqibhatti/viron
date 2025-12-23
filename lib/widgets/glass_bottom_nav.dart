@@ -25,8 +25,8 @@ class _GlassBottomNavState extends State<GlassBottomNav> {
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
       bottom: widget.isVisible ? 20 : -100,
-      left: 20,
-      right: 20,
+      left: 50,
+      right: 50,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 400),
         opacity: widget.isVisible ? 1.0 : 0.0,
@@ -59,10 +59,10 @@ class _GlassBottomNavState extends State<GlassBottomNav> {
                 child: Container(
                   height: 60,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.4),
+                    color: Colors.white.withOpacity(0.3),
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withOpacity(0.4),
                       width: 0.5,
                     ),
                   ),
