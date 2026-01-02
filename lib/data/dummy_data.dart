@@ -17,6 +17,7 @@ class DummyData {
         likes: 234,
         comments: 12,
         address: 'Times Square, NYC',
+        activityType: ActivityType.openToMeet,
       ),
       Activity(
         id: '2',
@@ -32,6 +33,7 @@ class DummyData {
         likes: 567,
         comments: 34,
         address: 'Central Park South, NYC',
+        activityType: ActivityType.party,
       ),
       Activity(
         id: '3',
@@ -47,6 +49,7 @@ class DummyData {
         likes: 892,
         comments: 67,
         address: 'Hudson Yards, NYC',
+        activityType: ActivityType.findingPlayers,
       ),
       Activity(
         id: '4',
@@ -62,6 +65,7 @@ class DummyData {
         likes: 445,
         comments: 23,
         address: 'Greenwich Village, NYC',
+        activityType: ActivityType.openToMeet,
       ),
       Activity(
         id: '5',
@@ -77,6 +81,7 @@ class DummyData {
         likes: 1203,
         comments: 89,
         address: 'Upper East Side, NYC',
+        activityType: ActivityType.party,
       ),
       Activity(
         id: '6',
@@ -92,6 +97,7 @@ class DummyData {
         likes: 678,
         comments: 45,
         address: 'Chelsea, NYC',
+        activityType: ActivityType.openToMeet,
       ),
       Activity(
         id: '7',
@@ -107,6 +113,7 @@ class DummyData {
         likes: 334,
         comments: 18,
         address: 'SoHo, NYC',
+        activityType: ActivityType.other,
       ),
       Activity(
         id: '8',
@@ -122,6 +129,7 @@ class DummyData {
         likes: 512,
         comments: 29,
         address: 'Central Park, NYC',
+        activityType: ActivityType.findingPlayers,
       ),
       Activity(
         id: '9',
@@ -137,6 +145,7 @@ class DummyData {
         likes: 789,
         comments: 56,
         address: 'Midtown, NYC',
+        activityType: ActivityType.party,
       ),
       Activity(
         id: '10',
@@ -152,6 +161,7 @@ class DummyData {
         likes: 1234,
         comments: 78,
         address: 'East Village, NYC',
+        activityType: ActivityType.other,
       ),
     ];
   }

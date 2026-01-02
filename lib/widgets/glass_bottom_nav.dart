@@ -59,10 +59,10 @@ class _GlassBottomNavState extends State<GlassBottomNav> {
                 child: Container(
                   height: 60,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.3),
+                    color: Colors.white.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withOpacity(0.3),
                       width: 0.5,
                     ),
                   ),

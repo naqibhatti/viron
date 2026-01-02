@@ -1,3 +1,10 @@
+enum ActivityType {
+  party,
+  openToMeet,
+  findingPlayers,
+  other,
+}
+
 class Activity {
   final String id;
   final String title;
@@ -12,6 +19,7 @@ class Activity {
   final int likes;
   final int comments;
   final String address;
+  final ActivityType activityType;
 
   Activity({
     required this.id,
@@ -27,6 +35,7 @@ class Activity {
     required this.likes,
     required this.comments,
     required this.address,
+    this.activityType = ActivityType.other,
   });
 }
 

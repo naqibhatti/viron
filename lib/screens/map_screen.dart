@@ -5,6 +5,7 @@ import '../models/activity.dart';
 import '../data/dummy_data.dart';
 import '../widgets/activity_marker.dart';
 import '../widgets/activity_card.dart';
+import '../utils/marker_helper.dart';
 import 'activity_detail_screen.dart';
 
 class MapScreen extends StatefulWidget {
@@ -20,12 +21,30 @@ class _MapScreenState extends State<MapScreen> {
   Activity? _selectedActivity;
   bool _mapCreated = false;
   String? _mapError;
+  Set<Marker> _markers = {};
+  PageController? _pageController;
+  int _currentPageIndex = 0;
+  bool _isPageViewScrolling = false;
 
   // Default to NYC (where our dummy data is)
   static const CameraPosition _initialPosition = CameraPosition(
     target: LatLng(40.7589, -73.9851),
     zoom: 13,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize markers
+    _updateMarkers();
+    // Initialize page controller - will be created when first activity is selected
+  }
+
+  @override
+  void dispose() {
+    _pageController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +106,7 @@ class _MapScreenState extends State<MapScreen> {
                       });
                     }
                   },
-                  markers: _buildMarkers(),
+                  markers: _markers,
                   mapType: MapType.normal,
                   myLocationButtonEnabled: false,
                   zoomControlsEnabled: false,
@@ -100,26 +119,82 @@ class _MapScreenState extends State<MapScreen> {
                   zoomGesturesEnabled: true,
                 ),
         ),
-        // Selected Activity Card
-        if (_selectedActivity != null)
+        // Activity Cards Carousel
+        if (_selectedActivity != null && _pageController != null)
           Positioned(
-            bottom: 20,
-            left: 16,
-            right: 16,
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ActivityDetailScreen(
-                      activity: _selectedActivity!,
+            bottom: 100, // Position above bottom nav (60px height + 20px margin + 20px spacing)
+            left: 0,
+            right: 0,
+            child: SizedBox(
+              height: 400, // Approximate height of activity card
+              child: PageView.builder(
+                controller: _pageController,
+                physics: const BouncingScrollPhysics(),
+                itemCount: _activities.length,
+                onPageChanged: (index) {
+                  if (!_isPageViewScrolling) {
+                    setState(() {
+                      _currentPageIndex = index;
+                      _selectedActivity = _activities[index];
+                    });
+                    _updateMarkers();
+                    _animateToActivity(_activities[index]);
+                  }
+                },
+                itemBuilder: (context, index) {
+                  final activity = _activities[index];
+                  final isCurrentPage = index == _currentPageIndex;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: isCurrentPage ? 0.0 : 1.0, end: 1.0),
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) {
+                        return Transform.translate(
+                          offset: Offset(0, 50 * (1 - value)),
+                          child: Opacity(
+                            opacity: value,
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            PageRouteBuilder(
+                              pageBuilder: (context, animation, secondaryAnimation) =>
+                                  ActivityDetailScreen(
+                                activity: activity,
+                              ),
+                              transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0.0, 0.1),
+                                      end: Offset.zero,
+                                    ).animate(CurvedAnimation(
+                                      parent: animation,
+                                      curve: Curves.easeOutCubic,
+                                    )),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              transitionDuration: const Duration(milliseconds: 300),
+                            ),
+                          );
+                        },
+                        child: ActivityCard(
+                          activity: activity,
+                          onTap: () {},
+                        ),
+                      ),
                     ),
-                  ),
-                );
-              },
-              child: ActivityCard(
-                activity: _selectedActivity!,
-                onTap: () {},
+                  );
+                },
               ),
             ),
           ),
@@ -127,28 +202,56 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Set<Marker> _buildMarkers() {
-    return _activities.map((activity) {
+  Future<void> _updateMarkers() async {
+    final markers = <Marker>{};
+    
+    for (final activity in _activities) {
       final isSelected = _selectedActivity?.id == activity.id;
-      return Marker(
-        markerId: MarkerId(activity.id),
-        position: LatLng(activity.latitude, activity.longitude),
-        onTap: () {
-          setState(() {
-            _selectedActivity = activity;
-          });
-          _mapController?.animateCamera(
-            CameraUpdate.newLatLngZoom(
-              LatLng(activity.latitude, activity.longitude),
-              15,
-            ),
-          );
-        },
-        icon: BitmapDescriptor.defaultMarkerWithHue(
-          _getMarkerHue(activity.category),
+      final icon = await MarkerHelper.createCustomMarkerIcon(
+        activity.activityType,
+        isSelected: isSelected,
+      );
+      
+      markers.add(
+        Marker(
+          markerId: MarkerId(activity.id),
+          position: LatLng(activity.latitude, activity.longitude),
+          onTap: () {
+            final index = _activities.indexWhere((a) => a.id == activity.id);
+            if (index != -1) {
+              // Create page controller if it doesn't exist
+              if (_pageController == null) {
+                _pageController = PageController(initialPage: index);
+              }
+              
+              setState(() {
+                _selectedActivity = activity;
+                _currentPageIndex = index;
+              });
+              
+              _isPageViewScrolling = true;
+              _pageController!.animateToPage(
+                index,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              ).then((_) {
+                _isPageViewScrolling = false;
+              });
+              
+              _updateMarkers(); // Update markers when selection changes
+              _animateToActivity(activity);
+            }
+          },
+          icon: icon,
         ),
       );
-    }).toSet();
+    }
+    
+    if (mounted) {
+      setState(() {
+        _markers = markers;
+      });
+    }
   }
 
   double _getMarkerHue(String category) {
@@ -178,6 +281,15 @@ class _MapScreenState extends State<MapScreen> {
       // If style loading fails, map will use default style
       debugPrint('Error loading map style: $e');
     }
+  }
+
+  void _animateToActivity(Activity activity) {
+    _mapController?.animateCamera(
+      CameraUpdate.newLatLngZoom(
+        LatLng(activity.latitude, activity.longitude),
+        15,
+      ),
+    );
   }
 }
 
